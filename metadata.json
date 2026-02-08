@@ -1,0 +1,8 @@
+{
+  "name": "Gemini WebForge AI",
+  "description": "A high-end AI-powered website builder that generates complete web projects including HTML, CSS, JS, PHP, and SQL. Features live previews for frontend code and structural visualization for backend components.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
