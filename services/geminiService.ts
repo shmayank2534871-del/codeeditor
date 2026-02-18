@@ -2,18 +2,36 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { FileType, WebFile } from "../types";
 
-export const generateWebsite = async (prompt: string): Promise<WebFile[]> => {
-  // Always create a new instance to ensure we use the latest injected API key
+export const generateWebsite = async (prompt: string, currentFiles?: WebFile[]): Promise<WebFile[]> => {
   const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
-  const model = "gemini-3-pro-preview";
+  // Using gemini-3-flash-preview for maximum speed and efficiency
+  const model = "gemini-3-flash-preview";
   
+  const systemInstruction = `You are an expert full-stack web developer and UI/UX designer.
+  Your goal is to build high-end, responsive, and functional websites.
+  - Use HTML5, Tailwind CSS (via CDN), and Vanilla JavaScript.
+  - If a backend is needed, provide clean PHP logic.
+  - If a database is needed, provide a clear SQL schema.
+  - Always focus on modern aesthetics: use gradients, subtle shadows, and clean typography.
+  - Return ONLY the file structure in the specified JSON format.`;
+
+  const userContent = currentFiles && currentFiles.length > 0 
+    ? `UPDATE REQUEST: "${prompt}"
+       CURRENT PROJECT FILES:
+       ${currentFiles.map(f => `--- FILE: ${f.name} (${f.type}) ---\n${f.content}`).join('\n\n')}
+       
+       Please update the files according to the request. You can modify existing files or add new ones. 
+       Return the ENTIRE updated file set for the project.`
+    : `CREATE REQUEST: "${prompt}"
+       Generate a complete, modern project based on this request. Include all necessary files to make it work.`;
+
   const response = await ai.models.generateContent({
     model: model,
-    contents: `You are an expert full-stack web developer. Generate a complete, modern website based on this request: "${prompt}". 
-    Include high-quality frontend (HTML5, Tailwind CSS via CDN, and Vanilla JS) and backend logic (PHP) with a clean MySQL database schema if relevant.
-    Focus on responsive design and modern aesthetics. Return only the files in JSON format.`,
+    contents: userContent,
     config: {
-      thinkingConfig: { thinkingBudget: 4000 },
+      systemInstruction,
+      // Disabling thinking budget to minimize latency and respond as fast as possible
+      thinkingConfig: { thinkingBudget: 0 },
       responseMimeType: "application/json",
       responseSchema: {
         type: Type.OBJECT,
